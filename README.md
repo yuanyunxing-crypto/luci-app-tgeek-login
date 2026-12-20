@@ -30,3 +30,8 @@
 ## CI 编译诊断
 
 GitHub Actions 使用官方 OpenWrt SDK，24.10 与 25.12 分别生成 IPK/APK。SDK 编译启用详细输出（V=s）；只有两个平台均成功、产物格式检查通过后才会创建/更新 V1.3.0 Pre-release。SDK 版本是构建基线，不代表仅支持该补丁版本。
+
+
+## SDK 构建目录修复
+
+V1.3.0 构建使用独立的 `PKG_BUILD_DIR=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)`，避免与 OpenWrt SDK 为软件包创建的 `.pkgdir` staging 目录重叠。旧配置会导致 SDK 尝试把构建目录复制进自身子目录并失败。GitHub Actions 会在解包源码后应用此修复，并将修正后的完整源码归档到 Release。
