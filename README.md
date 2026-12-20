@@ -26,3 +26,7 @@
 
 ## 文档
 参见 INSTALL.md 与 TEST-RESULTS.md。
+
+## CI 编译诊断
+
+GitHub Actions 使用官方 OpenWrt SDK，24.10 与 25.12 分别生成 IPK/APK。SDK 编译启用详细输出（V=s）；只有两个平台均成功、产物格式检查通过后才会创建/更新 V1.3.0 Pre-release。SDK 版本是构建基线，不代表仅支持该补丁版本。
