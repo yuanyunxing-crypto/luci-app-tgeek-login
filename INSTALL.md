@@ -14,7 +14,7 @@ opkg install /tmp/luci-app-tgeek-login_1.3.0_all.ipk
 
 ## OpenWrt 25.12（原生 APK / apk）
 
-必须从本分支的 OpenWrt 25.12.6 x86/64 SDK 构建原生 APK。不要将 IPK 改名为 APK。构建完成后，以 CI Artifact/Release 提供的真实 APK 文件名为准：
+CI 使用 OpenWrt 25.12.6 x86/64 SDK 构建原生 APK；该版本是构建基线，不是安装版本限制。不要将 IPK 改名为 APK。构建完成后，以 CI Artifact/Release 提供的真实 APK 文件名为准：
 
 ```sh
 apk add --allow-untrusted /tmp/luci-app-tgeek-login-1.3.0-r1.apk
@@ -67,5 +67,23 @@ apk del luci-app-tgeek-login
 
 ## 兼容性边界
 - 24.10 使用 IPK/opkg；25.12 使用 OpenWrt SDK 生成的原生 APK。
-- 25.12 当前目标为 x86/64；其他 target/架构必须使用对应 SDK 单独构建。
+- 不绑定固件小版本或内核版本；其他架构须核实包元数据为架构无关且依赖可用。未来版本须验证 LuCI 兼容性。
 - CI 构建成功且 APK 资产存在后，才视为 APK 构建完成；真实设备安装、登录、升级和卸载仍需验收。
+
+## 安装前只读检查（双平台）
+
+```sh
+cat /etc/openwrt_release
+if command -v apk >/dev/null && ! command -v opkg >/dev/null; then
+  echo 'APK / apk'
+  apk info -e luci-base rpcd-mod-file jsonfilter
+elif command -v opkg >/dev/null && ! command -v apk >/dev/null; then
+  echo 'IPK / opkg'
+  opkg list-installed | grep -E '^(luci-base|rpcd-mod-file|jsonfilter) '
+else
+  echo '软件包管理器不明确，停止安装并检查环境'
+fi
+ls -l /usr/share/ucode/luci/template/sysauth.ut
+```
+
+正式版验收必须确认自动识别、依赖及模板检测、失败回滚、原生认证可用，以及升级保留 UCI 和上传资源。以上检查不替代安装程序内部保护；候选版尚需实机验证。
