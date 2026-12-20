@@ -32,9 +32,8 @@
 GitHub Actions 使用官方 OpenWrt SDK，24.10 与 25.12 分别生成 IPK/APK。SDK 编译启用详细输出（V=s）；只有两个平台均成功、产物格式检查通过后才会创建/更新 V1.3.0 Pre-release。SDK 版本是构建基线，不代表仅支持该补丁版本。
 
 
-## SDK 构建目录修复
+## SDK 打包修复（第 6 次失败后）
 
-V1.3.0 构建使用独立的 `PKG_BUILD_DIR=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)`，避免与 OpenWrt SDK 为软件包创建的 `.pkgdir` staging 目录重叠。旧配置会导致 SDK 尝试把构建目录复制进自身子目录并失败。GitHub Actions 会在解包源码后应用此修复，并将修正后的完整源码归档到 Release。
+两个 SDK 的日志均显示安装规则将整个 PKG_BUILD_DIR 复制进自身的 .pkgdir，修改构建目录名不能解决。源码 Makefile 现在仅从 openwrt-package/files/ 安装文件，排除 SDK 内部目录与标记。UCI 配置已声明为 conffile，运行脚本执行权限已修正。CI 使用归档中的真实 Makefile，不临时篡改源码；两个平台产物与同一份完整归档共同发布。
 
-
-Build fix note: the SDK workflow now applies the unique versioned build directory and verifies the exact Makefile assignment before compiling. The release source archive is repacked from the patched source tree so it matches the built packages.
+构建通过不等于实机验收通过，仍需在测试设备验证登录、升级保留配置、卸载恢复及安全退出。
