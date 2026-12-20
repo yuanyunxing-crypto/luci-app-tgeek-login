@@ -52,7 +52,7 @@ jobs:
           # The previous PKG_BUILD_DIR equalled the SDK's package work directory,
           # so the install copy attempted to copy that directory into itself.
           sed -i 's|^PKG_BUILD_DIR:=.*|PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)|' package/luci-app-tgeek-login/Makefile
-          grep -q 'PKG_BUILD_DIR:=.*-$(PKG_VERSION)' package/luci-app-tgeek-login/Makefile
+          grep -Fq 'PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)' package/luci-app-tgeek-login/Makefile
 
       - name: Build with official OpenWrt SDK action
         uses: openwrt/gh-action-sdk@v8
