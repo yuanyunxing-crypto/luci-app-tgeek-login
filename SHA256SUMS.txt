@@ -1,0 +1,6 @@
+3b01b6fb7b0a2cbff5e799d6fcda0640b0046d741ae532914c80e20ceb685ab9  luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk
+d28fb8cc72b2e3b0c32c4fe95b830a1df825711d631c2683b28c79e1c252429e  luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk
+d30178da48ea43d1249841a41de57970fb760a3d9aba021c1f70d03cfc84dc05  TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz
+1f9382e3bd7f2bf5aec8481f11146b095a5c9650f9dbc727d5ef2f7b4dfa302c  README.md
+cd8e17ef58fe9d6b8e286a383989f298c3fec6d3c23ece8c6eb3576e4ad83477  INSTALL.md
+1fddfea87db56ce0e36809d6b487a348526b787b7e92c553a92728ed3054e1da  TEST-RESULTS.md

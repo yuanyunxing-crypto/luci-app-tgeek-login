@@ -1,0 +1,89 @@
+name: Publish TGEEK Login V1.3.0 final release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.3.0-final.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tgeek-login-v130-promotion
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.3.0
+      BUILD_COMMIT: cb7dd2ef88c237dac1c6971fc31917e14f9dce22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify existing release and original SDK build assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$BUILD_COMMIT"
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,url
+          mkdir -p "$RUNNER_TEMP/final-assets" "$RUNNER_TEMP/verified-assets"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/final-assets" \
+            --pattern 'luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk' --pattern 'luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk' --pattern 'TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz'
+          cp README.md INSTALL.md TEST-RESULTS.md SHA256SUMS.txt "$RUNNER_TEMP/final-assets/"
+          (cd "$RUNNER_TEMP/final-assets" && sha256sum -c SHA256SUMS.txt)
+          cmp 'TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz' "$RUNNER_TEMP/final-assets/TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz"
+
+      - name: Synchronize release documents and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" --clobber README.md INSTALL.md TEST-RESULTS.md SHA256SUMS.txt
+          gh release download "$TAG" --dir "$RUNNER_TEMP/verified-assets" \
+            --pattern 'luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk' --pattern 'luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk' --pattern 'TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz' \
+            --pattern README.md --pattern INSTALL.md --pattern TEST-RESULTS.md --pattern SHA256SUMS.txt
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/verified-assets/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP/verified-assets" && sha256sum -c SHA256SUMS.txt)
+
+      - name: Mark validated release as regular latest release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          ## TGEEK OpenWrt Login V1.3.0
+
+          双平台官方 SDK 构建已通过（Actions #8），由维护者确认转为正式发行。
+          两个安装包和完整构建源码均保持原始内容，发布文档及 SHA256 校验清单已同步更新。
+
+          | 目标平台 | 安装包 | 构建状态 |
+          |---|---|---|
+          | OpenWrt 24.10 系列 | IPK / opkg | 24.10.8 x86/64 SDK 通过 |
+          | OpenWrt 25.12 系列 | 原生 APK / apk | 25.12.6 x86/64 SDK 通过 |
+
+          ### 更新内容
+          - 保留原登录界面、智能壁纸压缩和 UCI 配置。
+          - 修复 SDK 递归复制打包、脚本权限与配置文件保留声明。
+          - 增强 LuCI 模板备份、修复和卸载恢复机制。
+          - 一个源码归档，两个原生安装包；提供 SHA256、安装及测试说明。
+
+          ### 下载与文档
+          - [IPK](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk)
+          - [APK](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk)
+          - [完整构建源码](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz)
+          - [SHA256SUMS.txt](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/SHA256SUMS.txt)
+          - [安装与升级说明](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/INSTALL.md)
+          - [测试报告](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/TEST-RESULTS.md)
+          - [GitHub Actions #8](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/actions/runs/50652094689)
+
+          **兼容性说明：** SDK 构建基线不等于固件小版本限制。实机安装、登录、升级、卸载和未来版本兼容性仍需验证；请先备份并在测试设备试装。
+          完整源码归档为原始编译快照，发布后修订的文档以本 Release 附件为准。
+          NOTES
+          gh release edit "$TAG" --draft=false --prerelease=false --latest \
+            --title "TGEEK OpenWrt Login V1.3.0" --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,url,assets

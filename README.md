@@ -1,19 +1,20 @@
 # TGEEK OpenWrt Login V1.3.0
 
-> **版本状态：V1.3.0 开发预览版。** 当前历史正式发行版请在 Releases 查看；V1.3.0 仅在双平台 CI 构建及文件校验通过后发布，尚未完成路由器实机验收。
+> **V1.3.0 正式发行。** 两个官方 OpenWrt SDK 构建及发布校验已通过（Actions #8）；真实设备安装、升级、登录、卸载验收尚未记录，建议先在测试路由器试装。
 
 ## 下载与文档
 
-- [Releases — 安装包、源码、SHA256 与发布说明](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases)
+- [V1.3.0 正式 Release — 安装包、源码、SHA256 与发布说明](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/tag/v1.3.0)
 - [安装、升级、卸载与恢复文档](INSTALL.md)
 - [测试结果与兼容性边界](TEST-RESULTS.md)
-- [完整 V1.3.0 源码归档](TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz)
+- [完整 V1.3.0 源码归档](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz)
+- [SHA256 校验文件](SHA256SUMS.txt)
 - [V1.3.0 开发分支](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/tree/dev/v1.3.0-openwrt-25-apk) · [双平台构建记录](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/actions/runs/50652094689)
 
 | 目标系统 | 软件包 | 构建基线 |
 |---|---|---|
-| OpenWrt 24.10 系列 | IPK（opkg） | 24.10.8 x86/64 SDK |
-| OpenWrt 25.12 系列 | APK（apk） | 25.12.6 x86/64 SDK |
+| OpenWrt 24.10 系列 | [IPK（opkg）](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk) | 24.10.8 x86/64 SDK |
+| OpenWrt 25.12 系列 | [APK（apk）](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/download/v1.3.0/luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk) | 25.12.6 x86/64 SDK |
 
 以上为目标兼容范围，不表示未来版本已验证。请按设备实际包管理器和依赖选择安装包。
 
@@ -43,13 +44,14 @@
 - 上述为正式发布验收条件，并非当前候选包已经全部通过实机测试的声明。
 
 ## 构建状态
-- OpenWrt 24.10：IPK 需使用匹配的 24.10 SDK/buildroot 构建。
-- OpenWrt 25.12：必须使用目标 25.12 SDK/buildroot 构建原生 APK；严禁把 IPK 改名为 APK。
+- OpenWrt 24.10.8 x86/64：官方 SDK IPK 构建及产物检查通过。
+- OpenWrt 25.12.6 x86/64：官方 SDK 原生 APK 构建及产物检查通过。
+- Actions #8 发布任务成功，两个安装包来自同一源码提交 `cb7dd2ef88c237dac1c6971fc31917e14f9dce22`。
 - CI 使用 24.10.8 与 25.12.6 x86/64 SDK 作为构建基线，不作为运行时版本限制。
 
 ## CI 编译诊断
 
-GitHub Actions 使用官方 OpenWrt SDK，24.10 与 25.12 分别生成 IPK/APK。SDK 编译启用详细输出（V=s）；只有两个平台均成功、产物格式检查通过后才会创建/更新 V1.3.0 Pre-release。SDK 版本是构建基线，不代表仅支持该补丁版本。
+GitHub Actions 使用官方 OpenWrt SDK，24.10 与 25.12 分别生成 IPK/APK。SDK 编译启用详细输出（V=s）；双平台均已成功、产物格式检查通过。正式 Release 保留原构建安装包和源码归档，发布后更新的文档以 Release 附件及 main 为准。SDK 版本是构建基线，不代表仅支持该补丁版本。
 
 
 ## SDK 打包修复（第 6 次失败后）
