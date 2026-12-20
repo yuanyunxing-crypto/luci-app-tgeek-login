@@ -59,6 +59,7 @@ jobs:
           INDEX: 0
           NO_REFRESH_CHECK: 1
           NO_SHFMT_CHECK: 1
+          V: s
 
       - name: Collect and validate package
         id: collect
@@ -105,7 +106,9 @@ jobs:
           find release-assets -type f -maxdepth 2 -print
           find release-assets -type f -name '*.ipk' | grep -q .
           find release-assets -type f -name '*.apk' | grep -q .
-          (cd release-assets && sha256sum *.ipk *.apk > SHA256SUMS.txt)
+          cp TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz release-assets/
+          cp README.md INSTALL.md TEST-RESULTS.md release-assets/
+          (cd release-assets && sha256sum *.ipk *.apk TGEEK-OpenWrt-Login-V1.3.0-source.tar.gz > SHA256SUMS.txt)
 
       - name: Create or update GitHub pre-release
         uses: softprops/action-gh-release@v2
