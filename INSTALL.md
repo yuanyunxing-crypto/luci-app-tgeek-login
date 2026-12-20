@@ -1,0 +1,71 @@
+# TGEEK Login V1.3.0 安装与升级说明
+
+> 当前为开发候选版本。先在测试设备验证；不要在未备份的生产路由器上直接升级。
+
+## OpenWrt 24.10（IPK / opkg）
+
+覆盖升级，不要先卸载 1.2.9：
+
+```sh
+sysupgrade -b /tmp/tgeek-login-before-1.3.0.tar.gz
+cp -p /usr/share/ucode/luci/template/sysauth.ut /root/sysauth.ut.pre-1.3.0
+opkg install /tmp/luci-app-tgeek-login_1.3.0_all.ipk
+```
+
+## OpenWrt 25.12（原生 APK / apk）
+
+必须从本分支的 OpenWrt 25.12.6 x86/64 SDK 构建原生 APK。不要将 IPK 改名为 APK。构建完成后，以 CI Artifact/Release 提供的真实 APK 文件名为准：
+
+```sh
+apk add --allow-untrusted /tmp/luci-app-tgeek-login-1.3.0-r1.apk
+```
+
+如果软件包已由可信软件源签名并索引，应优先使用正常仓库安装方式，不需要 --allow-untrusted。
+
+## 安装后验证（24.10 / 25.12）
+
+```sh
+/usr/lib/tgeek-login/repair.sh
+cmp -s /usr/lib/tgeek-login/sysauth.ut /usr/share/ucode/luci/template/sysauth.ut
+printf 'template_cmp_exit=%s\\n' "$?"
+/etc/init.d/tgeek-login-guard enabled; echo "guard_enabled_exit=$?"
+```
+
+浏览器使用无痕窗口重新打开 LuCI 登录页，确认 TGEEK 页面、背景和 Logo 正常。
+
+## luci-base 更新后
+
+如果更新后登录模板被覆盖，可执行：
+
+```sh
+/usr/lib/tgeek-login/repair.sh
+rm -f /tmp/luci-indexcache*
+```
+
+本版提供一次性开机完整性检查。没有在目标系统验证到可靠的包事务后置钩子前，不宣称 luci-base 更新完成瞬间自动触发修复。
+
+## 卸载与恢复
+
+先备份用户配置及上传资源：
+
+```sh
+cp -a /etc/config/tgeek-login /root/tgeek-login.config.backup
+cp -a /www/luci-static/tgeek-login/uploads /root/tgeek-login-uploads.backup
+```
+
+按系统版本卸载：
+
+```sh
+# OpenWrt 24.10
+opkg remove luci-app-tgeek-login
+
+# OpenWrt 25.12
+apk del luci-app-tgeek-login
+```
+
+卸载脚本按首次安装时的备份清单恢复模板。不要手工删除 /etc/tgeek-login/backup/ 中的 manifest 和 files。
+
+## 兼容性边界
+- 24.10 使用 IPK/opkg；25.12 使用 OpenWrt SDK 生成的原生 APK。
+- 25.12 当前目标为 x86/64；其他 target/架构必须使用对应 SDK 单独构建。
+- CI 构建成功且 APK 资产存在后，才视为 APK 构建完成；真实设备安装、登录、升级和卸载仍需验收。
