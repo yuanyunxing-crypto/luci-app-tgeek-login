@@ -1,10 +1,10 @@
-# TGEEK Login V1.3.0 安装与升级说明
+# TGEEK Login V1.3.1 安装与升级说明
 
-> V1.3.0 正式发行，双平台 SDK 构建已通过；实机验收尚未记录。先在测试设备验证；不要在未备份的生产路由器上直接升级。
+> 当前为权限修复候选版本。先在测试设备验证；不要在未备份的生产路由器上直接升级。
 
 ## 下载与 SHA256 校验
 
-[V1.3.0 Release](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases/tag/v1.3.0) 已提供原生 IPK、APK 和源码。下载对应安装包及 SHA256SUMS.txt，将文件放在同一目录，核对安装包 SHA256 与清单对应行后再上传路由器。
+[GitHub Releases](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases) 中选择 V1.3.1 Pre-release（仅双平台构建通过后可用）。下载对应安装包及 SHA256SUMS.txt，将文件放在同一目录，核对安装包 SHA256 与清单对应行后再上传路由器。
 
 文件名中的 SDK 版本和 x86_64 仅代表 CI 构建基线；其他架构需确认包元数据和运行依赖，不等于已实机验证。
 
@@ -13,22 +13,24 @@
 覆盖升级，不要先卸载 1.2.9：
 
 ```sh
-sysupgrade -b /tmp/tgeek-login-before-1.3.0.tar.gz
-cp -p /usr/share/ucode/luci/template/sysauth.ut /root/sysauth.ut.pre-1.3.0
-opkg install /tmp/luci-app-tgeek-login_1.3.0_openwrt-24.10.8_x86_64.ipk
+sysupgrade -b /tmp/tgeek-login-before-1.3.1.tar.gz
+cp -p /usr/share/ucode/luci/template/sysauth.ut /root/sysauth.ut.pre-1.3.1
+opkg install /tmp/luci-app-tgeek-login_1.3.1_openwrt-24.10.8_x86_64.ipk
 ```
 
 ## OpenWrt 25.12（原生 APK / apk）
 
-CI 使用 OpenWrt 25.12.6 x86/64 SDK 构建原生 APK；该版本是构建基线，不是安装版本限制。不要将 IPK 改名为 APK。请下载已发布的原生 APK：
+CI 使用 OpenWrt 25.12.6 x86/64 SDK 构建原生 APK；该版本是构建基线，不是安装版本限制。不要将 IPK 改名为 APK。构建完成后，以 CI Artifact/Release 提供的真实 APK 文件名为准：
 
 ```sh
-apk add --allow-untrusted /tmp/luci-app-tgeek-login_1.3.0_openwrt-25.12.6_x86_64.apk
+apk add --allow-untrusted /tmp/luci-app-tgeek-login_1.3.1_openwrt-25.12.6_x86_64.apk
 ```
 
 如果软件包已由可信软件源签名并索引，应优先使用正常仓库安装方式，不需要 --allow-untrusted。
 
 ## 安装后验证（24.10 / 25.12）
+
+安装脚本自动修正插件专属执行文件权限，无需手动 chmod 或 opkg configure。下面为可选验收，不是安装必需步骤。
 
 ```sh
 /usr/lib/tgeek-login/repair.sh
@@ -74,7 +76,7 @@ apk del luci-app-tgeek-login
 ## 兼容性边界
 - 24.10 使用 IPK/opkg；25.12 使用 OpenWrt SDK 生成的原生 APK。
 - 不绑定固件小版本或内核版本；其他架构须核实包元数据为架构无关且依赖可用。未来版本须验证 LuCI 兼容性。
-- CI 双平台构建和 Release 产物检查均已通过；真实设备安装、登录、升级和卸载仍需验收。
+- CI 构建成功且 APK 资产存在后，才视为 APK 构建完成；真实设备安装、登录、升级和卸载仍需验收。
 
 ## 安装前只读检查（双平台）
 
@@ -92,4 +94,5 @@ fi
 ls -l /usr/share/ucode/luci/template/sysauth.ut
 ```
 
-正式版验收必须确认自动识别、依赖及模板检测、失败回滚、原生认证可用，以及升级保留 UCI 和上传资源。以上检查不替代安装程序内部保护；本版仍需实机验证。
+正式版验收必须确认自动识别、依赖及模板检测、失败回滚、原生认证可用，以及升级保留 UCI 和上传资源。以上检查不替代安装程序内部保护；候选版尚需实机验证。
+

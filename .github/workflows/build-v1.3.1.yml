@@ -1,0 +1,168 @@
+name: TGEEK Login V1.3.1 Dual SDK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev/v1.3.1-permissions
+    paths:
+      - "TGEEK-OpenWrt-Login-V1.3.1-source.tar.gz"
+      - "INSTALL.md"
+      - "README.md"
+      - "TEST-RESULTS.md"
+      - ".github/workflows/build-v1.3.1.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tgeek-login-v131-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: OpenWrt ${{ matrix.release }} x86_64
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: "24.10.8"
+            arch: "x86_64-24.10.8"
+            extension: "ipk"
+          - release: "25.12.6"
+            arch: "x86_64-25.12.6"
+            extension: "apk"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify and unpack source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s TGEEK-OpenWrt-Login-V1.3.1-source.tar.gz || {
+            echo "::error::Missing TGEEK-OpenWrt-Login-V1.3.1-source.tar.gz in repository root"
+            exit 1
+          }
+          mkdir -p source
+          tar -xzf TGEEK-OpenWrt-Login-V1.3.1-source.tar.gz -C source
+          PKG_DIR="$(find source -type f -path '*/openwrt-package/Makefile' -print -quit | xargs -r dirname)"
+          test -n "$PKG_DIR" || { echo "::error::openwrt-package/Makefile not found in source archive"; exit 1; }
+          mkdir -p sdk-feed/luci-app-tgeek-login
+          cp -a "$PKG_DIR/." sdk-feed/luci-app-tgeek-login/
+          PKG=sdk-feed/luci-app-tgeek-login
+          test -s "$PKG/Makefile"
+          grep -Fq 'PKG_VERSION:=1.3.1' "$PKG/Makefile"
+          grep -Fq '$(CP) $(CURDIR)/files/. $(1)/' "$PKG/Makefile"
+          if grep -Fq '$(CP) $(PKG_BUILD_DIR)/. $(1)/' "$PKG/Makefile"; then
+            echo "::error::Unsafe recursive package install rule"
+            exit 1
+          fi
+          python3 "$(dirname "$PKG_DIR")/tests/test-permissions.py"
+          test -x "$PKG/files/usr/lib/tgeek-login/preflight.sh"
+          test -x "$PKG/files/usr/libexec/rpcd/tgeek-login-image"
+          test -x "$PKG/files/etc/uci-defaults/99-tgeek-login"
+
+      - name: Build with official OpenWrt SDK action
+        uses: openwrt/gh-action-sdk@v8
+        env:
+          ARCH: ${{ matrix.arch }}
+          FEEDNAME: tgeek
+          FEED_DIR: ${{ github.workspace }}/sdk-feed
+          PACKAGES: luci-app-tgeek-login
+          INDEX: 0
+          NO_REFRESH_CHECK: 1
+          NO_SHFMT_CHECK: 1
+          V: s
+
+      - name: Collect and validate package
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          test -d bin/packages
+          find bin/packages -type f -name 'luci-app-tgeek-login*' -print
+          mapfile -t PKGS < <(find bin/packages -type f -name "luci-app-tgeek-login*.${{ matrix.extension }}" -print)
+          if [ "${#PKGS[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one ${{ matrix.extension }} package from SDK, found ${#PKGS[@]}"
+            exit 1
+          fi
+          PACKAGE="dist/luci-app-tgeek-login_1.3.1_openwrt-${{ matrix.release }}_x86_64.${{ matrix.extension }}"
+          cp "${PKGS[0]}" "$PACKAGE"
+          test -s "$PACKAGE"
+          if [ "${{ matrix.extension }}" = ipk ]; then
+            if tar -tzf "$PACKAGE" > "$RUNNER_TEMP/ipk-members" 2>/dev/null; then
+              :
+            else
+              ar t "$PACKAGE" > "$RUNNER_TEMP/ipk-members"
+            fi
+            grep -q 'control.tar' "$RUNNER_TEMP/ipk-members"
+            grep -q 'data.tar' "$RUNNER_TEMP/ipk-members"
+            python3 "$(find source -name verify-ipk-modes.py -print -quit)" "$PACKAGE"
+          else
+            test "$(head -c 3 "$PACKAGE")" = ADB
+          fi
+          file "$PACKAGE"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tgeek-login-1.3.1-openwrt-${{ matrix.release }}-x86_64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish combined V1.3.1 assets
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout same source revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download both build outputs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tgeek-login-1.3.1-openwrt-*-x86_64
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify both formats and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release-assets/luci-app-tgeek-login_1.3.1_openwrt-24.10.8_x86_64.ipk
+          test -s release-assets/luci-app-tgeek-login_1.3.1_openwrt-25.12.6_x86_64.apk
+          cp TGEEK-OpenWrt-Login-V1.3.1-source.tar.gz README.md INSTALL.md TEST-RESULTS.md release-assets/
+          (cd release-assets && sha256sum *.ipk *.apk *.tar.gz *.md > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          if git rev-parse --verify refs/tags/v1.3.1 >/dev/null 2>&1; then
+            test "$(git rev-list -n 1 refs/tags/v1.3.1)" = "$GITHUB_SHA" || {
+              echo "::error::Existing v1.3.1 tag points to a different commit; refusing to publish mismatched source"
+              exit 1
+            }
+          fi
+
+      - name: Create or update GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.1
+          target_commitish: ${{ github.sha }}
+          name: TGEEK Login V1.3.1
+          prerelease: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            OpenWrt 24.10 IPK and 25.12 native APK, built from the same source.
+            Pre-release: on-device installation, upgrade, login and removal acceptance tests remain pending.
+            See INSTALL.md and SHA256SUMS.txt.
+          files: |
+            release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
