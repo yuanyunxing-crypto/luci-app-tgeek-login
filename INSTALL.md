@@ -1,16 +1,16 @@
 # TGEEK Login V1.3.1 安装与升级说明
 
-> 当前为权限修复候选版本。先在测试设备验证；不要在未备份的生产路由器上直接升级。
+> V1.3.1 权限修复正式发行以 Release 的双平台构建校验为准。先在测试设备验证；不要在未备份的生产路由器上直接升级。
 
 ## 下载与 SHA256 校验
 
-[GitHub Releases](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases) 中选择 V1.3.1 Pre-release（仅双平台构建通过后可用）。下载对应安装包及 SHA256SUMS.txt，将文件放在同一目录，核对安装包 SHA256 与清单对应行后再上传路由器。
+[GitHub Releases](https://github.com/yuanyunxing-crypto/luci-app-tgeek-login/releases) 中选择 V1.3.1 正式发行。下载对应安装包及 SHA256SUMS.txt，将文件放在同一目录，核对安装包 SHA256 与清单对应行后再上传路由器。
 
 文件名中的 SDK 版本和 x86_64 仅代表 CI 构建基线；其他架构需确认包元数据和运行依赖，不等于已实机验证。
 
 ## OpenWrt 24.10（IPK / opkg）
 
-覆盖升级，不要先卸载 1.2.9：
+覆盖升级，不要先卸载旧版本。可以在 LuCI 软件包管理器上传与系统匹配的安装包；SSH 安装命令如下：
 
 ```sh
 sysupgrade -b /tmp/tgeek-login-before-1.3.1.tar.gz
@@ -94,5 +94,5 @@ fi
 ls -l /usr/share/ucode/luci/template/sysauth.ut
 ```
 
-正式版验收必须确认自动识别、依赖及模板检测、失败回滚、原生认证可用，以及升级保留 UCI 和上传资源。以上检查不替代安装程序内部保护；候选版尚需实机验证。
+正式版验收必须确认自动识别、依赖及模板检测、失败回滚、原生认证可用，以及升级保留 UCI 和上传资源。以上检查不替代安装程序内部保护；正式发行仍需实机验证。
 
